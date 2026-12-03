@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>机械设计计算工具箱 | MechDesign Toolbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            cad: {
+              bg: '#0f172a',
+              panel: '#1e293b',
+              border: '#334155',
+              cyan: '#38bdf8',
+              safe: '#10b981',
+              warn: '#f59e0b',
+              danger: '#ef4444',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 深色蓝图网格背景 */
+    body {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #e2e8f0;
+    }
+
+    /* 精密卡片质感 */
+    .cad-card {
+      background: rgba(30, 41, 59, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(71, 85, 105, 0.7);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* 蓝图网格视口 */
+    .blueprint-viewport {
+      background-color: #0b1120;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    /* 输入框样式 */
+    .cad-input {
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      transition: all 0.15s ease;
+    }
+    .cad-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* 打印样式优化 */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #sidebar, #mobile-header, .no-print {
+        display: none !important;
+      }
+      #main-wrapper {
+        margin-left: 0 !important;
+      }
+      .cad-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+      }
+      .blueprint-viewport {
+        background: #f8fafc !important;
+        border: 1px solid #94a3b8 !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+  <!-- 移动端顶部栏 -->
+  <header id="mobile-header" class="lg:hidden sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-700 px-4 py-3 flex items-center justify-between no-print">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="font-bold text-sm text-slate-100 leading-tight">MechDesign Toolbox</div>
+        <div class="text-[11px] text-sky-400 font-mono">机械设计计算工具箱</div>
+      </div>
+    </div>
+    <button id="mobile-menu-btn" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-sky-400">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+      </svg>
+    </button>
+  </header>
+
+  <!-- 移动端遮罩 -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden no-print"></div>
+
+  <!-- 左侧固定导航栏 -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-slate-900/95 backdrop-blur-md border-r border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print">
+    <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-400 shadow-lg shadow-sky-500/10">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-bold text-base text-slate-100 tracking-tight">机械设计计算工具箱</h1>
+        <p class="text-[11px] font-mono text-sky-400">MECHDESIGN TOOLBOX v2.4</p>
+      </div>
+    </div>
+
+    <nav id="nav-list" class="flex-1 overflow-y-auto p-3 space-y-1">
+      <!-- 导航项由 JS 渲染 -->
+    </nav>
+
+    <div class="p-4 border-t border-slate-800 text-[11px] text-slate-500 font-mono flex items-center justify-between">
+      <span>GB/T & ISO 标准</span>
+      <span class="text-emerald-400 flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>实时计算
+      </span>
+    </div>
+  </aside>
+
+  <!-- 右侧主内容区 -->
+  <div id="main-wrapper" class="flex-1 lg:ml-72 flex flex-col min-h-screen">
+    <!-- 顶部操作栏 -->
+    <div class="sticky top-0 z-30 bg-slate-900/85 backdrop-blur-md border-b border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="header-badge" class="px-2 py-0.5 text-[11px] font-mono rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">MOD-01</span>
+          <h2 id="header-title" class="text-lg sm:text-xl font-bold text-slate-100">螺栓与螺纹强度校核</h2>
+        </div>
+        <p id="header-subtitle" class="text-xs text-slate-400 mt-0.5">ISO 公制粗牙螺纹预紧力、拧紧扭矩与轴向安全系数校核</p>
+      </div>
+
+      <div class="flex items-center gap-2 no-print">
+        <button id="btn-reset" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          重置默认
+        </button>
+        <button id="btn-copy-report" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+          复制计算书
+        </button>
+        <button id="btn-print" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+          打印
+        </button>
+      </div>
+    </div>
+
+    <!-- 主计算区容器 -->
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- =========================================================
+           模块 1: 螺栓与螺纹强度校核 (Bolt & Thread)
+           ========================================================= -->
+      <section id="mod-bolt" class="module-section space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- 左侧输入 -->
+          <div class="xl:col-span-5 cad-card rounded-xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>设计参数输入
+            </h3>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">公制粗牙规格 (ISO)</label>
+                <select id="bolt-spec" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono"></select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">螺栓性能等级</label>
+                <select id="bolt-grade" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono">
+                  <option value="4.8">4.8 级 (Rp0.2=320 MPa)</option>
+                  <option value="8.8" selected>8.8 级 (Rp0.2=640 MPa)</option>
+                  <option value="10.9">10.9 级 (Rp0.2=900 MPa)</option>
+                  <option value="12.9">12.9 级 (Rp0.2=1080 MPa)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 规格自动带出参考值 -->
+            <div class="grid grid-cols-3 gap-2 bg-slate-900/70 rounded-lg p-3 border border-slate-800 text-xs">
+              <div>
+                <div class="text-slate-500">螺距 P</div>
+                <div id="bolt-info-p" class="font-mono text-slate-200 font-semibold mt-0.5">1.50 mm</div>
+              </div>
+              <div>
+                <div class="text-slate-500">应力截面积 As</div>
+                <div id="bolt-info-as" class="font-mono text-slate-200 font-semibold mt-0.5">58.0 mm²</div>
+              </div>
+              <div>
+                <div class="text-slate-500">底孔 / 过孔</div>
+                <div id="bolt-info-hole" class="font-mono text-sky-300 font-semibold mt-0.5">8.5 / 11.0</div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">轴向工作载荷 F (N)</label>
+              <input id="bolt-load" type="number" value="15000" min="0" step="500" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs text-slate-400">摩擦系数 μ</label>
+                <div class="flex gap-1">
+                  <button type="button" onclick="setBoltMu(0.12)" class="px-1.5 py-0.5 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">润滑 0.12</button>
+                  <button type="button" onclick="setBoltMu(0.15)" class="px-1.5 py-0.5 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">发黑/镀锌 0.15</button>
+                  <button type="button" onclick="setBoltMu(0.20)" class="px-1.5 py-0.5 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">干摩擦 0.20</button>
+                </div>
+              </div>
+              <input id="bolt-mu" type="number" value="0.15" min="0.05" max="0.5" step="0.01" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs text-slate-400">预紧力占屈服比例 (%)</label>
+                <span id="bolt-ratio-val" class="text-xs font-mono text-sky-400">70%</span>
+              </div>
+              <input id="bolt-ratio" type="range" min="30" max="90" value="70" class="w-full accent-sky-400 cursor-pointer" />
+            </div>
+
+            <div id="bolt-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
+          </div>
+
+          <!-- 右侧输出 + SVG -->
+          <div class="xl:col-span-7 space-y-5">
+            <div class="cad-card rounded-xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+                  <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>强度校核结果
+                </h3>
+                <span id="bolt-status" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">✓ 校核通过</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">推荐拧紧扭矩 T</div>
+                  <div id="bolt-res-t" class="text-xl font-bold font-mono text-sky-400 mt-1">51.9</div>
+                  <div class="text-[10px] text-slate-500 font-mono">N·m</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">目标预紧力 F₀</div>
+                  <div id="bolt-res-f0" class="text-xl font-bold font-mono text-slate-100 mt-1">25.98</div>
+                  <div class="text-[10px] text-slate-500 font-mono">kN</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">最大许用拉力</div>
+                  <div id="bolt-res-fmax" class="text-xl font-bold font-mono text-slate-100 mt-1">37.12</div>
+                  <div class="text-[10px] text-slate-500 font-mono">kN (屈服极限)</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">工作安全系数 S</div>
+                  <div id="bolt-res-s" class="text-xl font-bold font-mono text-emerald-400 mt-1">2.47</div>
+                  <div class="text-[10px] text-slate-500 font-mono">要求 ≥ 1.50</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 动态 SVG 螺栓示意图 -->
+            <div class="cad-card rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-2 flex justify-between">
+                <span>螺栓受力与几何标注示意图</span>
+                <span class="font-mono text-sky-400">ISO 898-1</span>
+              </div>
+              <div class="blueprint-viewport rounded-lg p-2 flex items-center justify-center overflow-hidden">
+                <svg id="bolt-svg" viewBox="0 0 520 200" class="w-full max-w-lg h-44"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 折叠公式面板 -->
+        <details class="cad-card rounded-xl p-4 group">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between select-none">
+            <span>📐 核心计算公式（点击展开核对）</span>
+            <span class="text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono space-y-1.5 leading-relaxed">
+            <p>• 最大屈服拉力：F_max = R_p0.2 × A_s</p>
+            <p>• 目标预紧力：F₀ = (预紧比例) × R_p0.2 × A_s</p>
+            <p>• 拧紧扭矩（ISO/VDI 综合摩擦近似）：T = F₀ × (0.159·P + 0.578·μ·d₂ + 0.65·μ·d) / 1000 (N·m)，其中中径 d₂ = d - 0.6495·P</p>
+            <p>• 工作安全系数：S = F_max / F（建议静态载荷 S ≥ 1.5，且轴向工作载荷 F ≤ F₀）</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- =========================================================
+           模块 2: 直齿圆柱齿轮传动计算 (Spur Gear)
+           ========================================================= -->
+      <section id="mod-gear" class="module-section hidden space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- 左侧输入 -->
+          <div class="xl:col-span-5 cad-card rounded-xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>齿轮几何与工况参数
+            </h3>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs text-slate-400">模数 m (mm)</label>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="setGearM(1)" class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">1</button>
+                  <button type="button" onclick="setGearM(1.5)" class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">1.5</button>
+                  <button type="button" onclick="setGearM(2)" class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">2</button>
+                  <button type="button" onclick="setGearM(2.5)" class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">2.5</button>
+                  <button type="button" onclick="setGearM(3)" class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">3</button>
+                  <button type="button" onclick="setGearM(4)" class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">4</button>
+                  <button type="button" onclick="setGearM(5)" class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">5</button>
+                </div>
+              </div>
+              <input id="gear-m" type="number" value="2" min="0.5" step="0.5" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">小齿轮齿数 z₁</label>
+                <input id="gear-z1" type="number" value="18" min="8" max="200" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">大齿轮齿数 z₂</label>
+                <input id="gear-z2" type="number" value="36" min="8" max="300" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">压力角 α (°)</label>
+                <input id="gear-alpha" type="number" value="20" min="14.5" max="25" step="0.5" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">输入功率 P (kW)</label>
+                <input id="gear-p" type="number" value="5.5" min="0.01" step="0.5" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">转速 n₁ (rpm)</label>
+                <input id="gear-n1" type="number" value="1450" min="1" step="50" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div id="gear-warn" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5"></div>
+            <div id="gear-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
+          </div>
+
+          <!-- 右侧输出 + Canvas 动画 -->
+          <div class="xl:col-span-7 space-y-5">
+            <div class="cad-card rounded-xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+                  <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>几何尺寸与受力分析
+                </h3>
+                <span id="gear-ratio-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">传动比 i = 2.000</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">标准中心距 a</div>
+                  <div id="gear-res-a" class="text-base font-bold font-mono text-sky-400 mt-0.5">54.00 mm</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">分度圆 d₁ / d₂</div>
+                  <div id="gear-res-d" class="text-sm font-bold font-mono text-slate-100 mt-1">36.0 / 72.0</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">齿顶圆 da₁ / da₂</div>
+                  <div id="gear-res-da" class="text-sm font-bold font-mono text-slate-100 mt-1">40.0 / 76.0</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">齿根圆 df₁ / df₂</div>
+                  <div id="gear-res-df" class="text-sm font-bold font-mono text-slate-100 mt-1">31.0 / 67.0</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">扭矩 T₁ / T₂ (N·m)</div>
+                  <div id="gear-res-t" class="text-sm font-bold font-mono text-emerald-400 mt-1">36.2 / 72.4</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">圆周力 Ft</div>
+                  <div id="gear-res-ft" class="text-base font-bold font-mono text-slate-100 mt-0.5">2012 N</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">径向力 Fr</div>
+                  <div id="gear-res-fr" class="text-base font-bold font-mono text-slate-100 mt-0.5">732 N</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+                  <div class="text-slate-400">节圆线速度 v</div>
+                  <div id="gear-res-v" class="text-base font-bold font-mono text-amber-400 mt-0.5">2.73 m/s</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 实时 Canvas 齿轮啮合动画 -->
+            <div class="cad-card rounded-xl p-4">
+              <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>实时齿轮啮合运动仿真（含分度圆与中心距标注）</span>
+                <button id="gear-toggle-anim" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 font-mono text-[11px]">⏸ 暂停</button>
+              </div>
+              <div id="gear-canvas-wrap" class="blueprint-viewport rounded-lg w-full h-60 relative overflow-hidden">
+                <canvas id="gear-canvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <details class="cad-card rounded-xl p-4 group">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between select-none">
+            <span>📐 核心计算公式（点击展开核对）</span>
+            <span class="text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono space-y-1.5 leading-relaxed">
+            <p>• 分度圆直径：d = m·z；齿顶圆：d_a = m(z + 2)；齿根圆：d_f = m(z - 2.5)；标准中心距：a = m(z₁ + z₂)/2</p>
+            <p>• 传动比：i = z₂ / z₁；小齿轮扭矩：T₁ = 9550·P / n₁ (N·m)；大齿轮扭矩：T₂ = T₁·i</p>
+            <p>• 圆周力：F_t = 2000·T₁ / d₁ (N)；径向力：F_r = F_t·tan(α) (N)；线速度：v = π·d₁·n₁ / 60000 (m/s)</p>
+            <p>• 根切校验：标准压力角 α = 20° 时，不发生根切的最小齿数 z_min = 17</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- =========================================================
+           模块 3: 轴的扭转强度与刚度校核 (Shaft Torsion)
+           ========================================================= -->
+      <section id="mod-shaft" class="module-section hidden space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-5 cad-card rounded-xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>轴截面与载荷参数
+            </h3>
+
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900 rounded-lg border border-slate-800">
+              <button type="button" id="shaft-type-solid" onclick="setShaftType('solid')" class="py-1.5 text-xs font-medium rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40">实心圆轴</button>
+              <button type="button" id="shaft-type-hollow" onclick="setShaftType('hollow')" class="py-1.5 text-xs font-medium rounded-md text-slate-400 hover:text-slate-200">空心圆轴</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">轴外径 D (mm)</label>
+                <input id="shaft-D" type="number" value="40" min="1" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div id="shaft-d-wrap" class="opacity-40 pointer-events-none">
+                <label class="block text-xs text-slate-400 mb-1">轴内径 d (mm)</label>
+                <input id="shaft-d" type="number" value="20" min="0" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" disabled />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">传递功率 P (kW)</label>
+                <input id="shaft-P" type="number" value="15" min="0.01" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">工作转速 n (rpm)</label>
+                <input id="shaft-n" type="number" value="960" min="1" step="50" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">轴材料预设</label>
+              <select id="shaft-mat" class="cad-input w-full rounded-lg px-3 py-2 text-sm">
+                <option value="45" selected>45 钢 (调质) — G=80 GPa, [τ]=45 MPa</option>
+                <option value="40Cr">40Cr 合金钢 — G=81 GPa, [τ]=55 MPa</option>
+                <option value="Q235">Q235 碳素钢 — G=79 GPa, [τ]=30 MPa</option>
+                <option value="7075">7075-T6 铝合金 — G=26.9 GPa, [τ]=90 MPa</option>
+                <option value="304">304 不锈钢 — G=77 GPa, [τ]=40 MPa</option>
+              </select>
+            </div>
+
+            <div id="shaft-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
+          </div>
+
+          <div class="xl:col-span-7 space-y-5">
+            <div class="cad-card rounded-xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+                  <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>扭转强度与刚度结果
+                </h3>
+                <span id="shaft-status" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">✓ 强度与刚度满足</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">传递扭矩 T</div>
+                  <div id="shaft-res-T" class="text-lg font-bold font-mono text-sky-400 mt-0.5">149.22</div>
+                  <div class="text-[10px] text-slate-500 font-mono">N·m</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">最大切应力 τ_max</div>
+                  <div id="shaft-res-tau" class="text-lg font-bold font-mono text-slate-100 mt-0.5">11.87</div>
+                  <div class="text-[10px] text-slate-500 font-mono">MPa</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">单位扭转角 φ</div>
+                  <div id="shaft-res-phi" class="text-lg font-bold font-mono text-amber-400 mt-0.5">0.425</div>
+                  <div class="text-[10px] text-slate-500 font-mono">°/m (一般 ≤ 1°/m)</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">抗扭截面系数 Wp</div>
+                  <div id="shaft-res-wp" class="text-base font-bold font-mono text-slate-200 mt-0.5">12,566</div>
+                  <div class="text-[10px] text-slate-500 font-mono">mm³</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">极惯性矩 Ip</div>
+                  <div id="shaft-res-ip" class="text-base font-bold font-mono text-slate-200 mt-0.5">251,327</div>
+                  <div class="text-[10px] text-slate-500 font-mono">mm⁴</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">扭转安全系数 S</div>
+                  <div id="shaft-res-s" class="text-lg font-bold font-mono text-emerald-400 mt-0.5">3.79</div>
+                  <div class="text-[10px] text-slate-500 font-mono">[τ] / τ_max</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cad-card rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-2">实时轴截面几何示意图</div>
+              <div class="blueprint-viewport rounded-lg p-2 flex items-center justify-center">
+                <svg id="shaft-svg" viewBox="0 0 420 180" class="w-full max-w-md h-44"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <details class="cad-card rounded-xl p-4 group">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between select-none">
+            <span>📐 核心计算公式（点击展开核对）</span>
+            <span class="text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono space-y-1.5 leading-relaxed">
+            <p>• 传递扭矩：T = 9550 · P / n (N·m)</p>
+            <p>• 极惯性矩：I_p = π(D⁴ - d⁴) / 32 (mm⁴)；抗扭截面系数：W_p = π(D⁴ - d⁴) / (16·D) (mm³)</p>
+            <p>• 最大切应力：τ_max = (1000·T) / W_p (MPa)</p>
+            <p>• 单位长度扭转角：φ = (1000·T) / (G·I_p) × (180/π) (°/m)，其中 G 单位为 GPa</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- =========================================================
+           模块 4: 梁的弯曲应力与挠度计算 (Beam Bending)
+           ========================================================= -->
+      <section id="mod-beam" class="module-section hidden space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-5 cad-card rounded-xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>梁工况与截面参数
+            </h3>
+
+            <!-- 工况切换 -->
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">支撑与载荷工况</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="beam-case-1" onclick="setBeamCase(1)" class="p-2 rounded-lg text-[11px] font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 text-center">简支梁<br>中点集中</button>
+                <button type="button" id="beam-case-2" onclick="setBeamCase(2)" class="p-2 rounded-lg text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 text-center">简支梁<br>均布载荷</button>
+                <button type="button" id="beam-case-3" onclick="setBeamCase(3)" class="p-2 rounded-lg text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 text-center">悬臂梁<br>端部集中</button>
+              </div>
+            </div>
+
+            <!-- 截面切换 -->
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">截面类型</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="beam-sec-rect" onclick="setBeamSec('rect')" class="py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40">矩形 b×h</button>
+                <button type="button" id="beam-sec-circle" onclick="setBeamSec('circle')" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800">实心圆 D</button>
+                <button type="button" id="beam-sec-tube" onclick="setBeamSec('tube')" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800">空心圆管</button>
+              </div>
+            </div>
+
+            <!-- 截面尺寸输入 -->
+            <div id="beam-sec-inputs" class="grid grid-cols-2 gap-3">
+              <div>
+                <label id="beam-dim1-lbl" class="block text-xs text-slate-400 mb-1">截面宽度 b (mm)</label>
+                <input id="beam-dim1" type="number" value="40" min="1" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div id="beam-dim2-wrap">
+                <label id="beam-dim2-lbl" class="block text-xs text-slate-400 mb-1">截面高度 h (mm)</label>
+                <input id="beam-dim2" type="number" value="60" min="1" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">跨度 L (mm)</label>
+                <input id="beam-L" type="number" value="1000" min="10" step="50" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label id="beam-load-lbl" class="block text-xs text-slate-400 mb-1">集中载荷 F (N)</label>
+                <input id="beam-load" type="number" value="5000" min="1" step="100" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">材料选择</label>
+              <select id="beam-mat" class="cad-input w-full rounded-lg px-3 py-2 text-sm">
+                <option value="Q235" selected>Q235 碳素钢 — E=206 GPa, σs=235 MPa</option>
+                <option value="45">45 钢 — E=210 GPa, σs=355 MPa</option>
+                <option value="6061">6061-T6 铝合金 — E=68.9 GPa, σs=276 MPa</option>
+                <option value="7075">7075-T6 铝合金 — E=71.7 GPa, σs=503 MPa</option>
+                <option value="304">304 不锈钢 — E=193 GPa, σs=205 MPa</option>
+              </select>
+            </div>
+
+            <div id="beam-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
+          </div>
+
+          <div class="xl:col-span-7 space-y-5">
+            <div class="cad-card rounded-xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+                  <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>弯曲应力与挠度结果
+                </h3>
+                <span id="beam-status" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">✓ 强度校核通过</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">最大弯矩 M_max</div>
+                  <div id="beam-res-M" class="text-lg font-bold font-mono text-sky-400 mt-0.5">1250.0</div>
+                  <div class="text-[10px] text-slate-500 font-mono">N·m</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">最大弯曲应力 σ_max</div>
+                  <div id="beam-res-sigma" class="text-lg font-bold font-mono text-slate-100 mt-0.5">52.08</div>
+                  <div class="text-[10px] text-slate-500 font-mono">MPa</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">最大挠度 δ_max</div>
+                  <div id="beam-res-delta" class="text-lg font-bold font-mono text-amber-400 mt-0.5">0.702</div>
+                  <div class="text-[10px] text-slate-500 font-mono">mm</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">挠跨比 δ / L</div>
+                  <div id="beam-res-ratio" class="text-base font-bold font-mono text-slate-200 mt-0.5">1 / 1425</div>
+                  <div class="text-[10px] text-slate-500 font-mono">一般建议 ≤ 1/500</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">安全系数 S</div>
+                  <div id="beam-res-s" class="text-lg font-bold font-mono text-emerald-400 mt-0.5">4.51</div>
+                  <div class="text-[10px] text-slate-500 font-mono">σ_s / σ_max</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">惯性矩 I / 抗弯 W</div>
+                  <div id="beam-res-iw" class="text-xs font-bold font-mono text-slate-300 mt-1">7.20e5 / 2.40e4</div>
+                  <div class="text-[10px] text-slate-500 font-mono">mm⁴ / mm³</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cad-card rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-2">动态梁受力与变形曲线示意图</div>
+              <div class="blueprint-viewport rounded-lg p-2 flex items-center justify-center">
+                <svg id="beam-svg" viewBox="0 0 520 190" class="w-full max-w-xl h-44"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <details class="cad-card rounded-xl p-4 group">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between select-none">
+            <span>📐 核心计算公式（点击展开核对）</span>
+            <span class="text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono space-y-1.5 leading-relaxed">
+            <p>• 简支梁中点集中：M_max = F·L / 4；δ_max = F·L³ / (48·E·I)</p>
+            <p>• 简支梁均布载荷：M_max = q·L² / 8；δ_max = 5·q·L⁴ / (384·E·I)</p>
+            <p>• 悬臂梁端部集中：M_max = F·L；δ_max = F·L³ / (3·E·I)</p>
+            <p>• 最大弯曲正应力：σ_max = M_max / W（注意单位统一为 N·mm 与 mm³）</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- =========================================================
+           模块 5: ISO 公差与配合速查 (GB/T 1800 Limits & Fits)
+           ========================================================= -->
+      <section id="mod-fit" class="module-section hidden space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-5 cad-card rounded-xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>基本尺寸与配合代号
+            </h3>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">基本尺寸 D (1 ~ 500 mm)</label>
+              <input id="fit-size" type="number" value="40" min="1" max="500" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">常用基孔制配合代号 (GB/T 1800)</label>
+              <select id="fit-code" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono">
+                <option value="H7/f7">H7/f7 — 旋转动配合（齿轮/轴瓦）</option>
+                <option value="H7/g6" selected>H7/g6 — 精密滑动配合（定位销/滑阀）</option>
+                <option value="H7/h6">H7/h6 — 精密滑配/无间隙定位</option>
+                <option value="H7/js6">H7/js6 — 较松过渡配合（手推装拆）</option>
+                <option value="H7/k6">H7/k6 — 定位过渡配合（联轴器/轴承）</option>
+                <option value="H7/m6">H7/m6 — 较紧过渡配合（精密齿轮）</option>
+                <option value="H7/n6">H7/n6 — 紧过渡配合（重负荷定位）</option>
+                <option value="H7/p6">H7/p6 — 轻过盈配合（压入衬套）</option>
+                <option value="H7/r6">H7/r6 — 中等过盈配合（齿圈/轴套）</option>
+                <option value="H7/s6">H7/s6 — 较紧过盈配合（永久结合）</option>
+                <option value="H8/f7">H8/f7 — 一般旋转动配合</option>
+                <option value="H9/d9">H9/d9 — 较松动配合（宽松滑动）</option>
+              </select>
+            </div>
+
+            <div class="bg-slate-900/70 rounded-lg p-3 border border-slate-800 space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-400">配合类型判定</span>
+                <span id="fit-type-badge" class="font-semibold text-emerald-400">间隙配合</span>
+              </div>
+              <div class="flex justify-between">
+                <span id="fit-max-lbl" class="text-slate-400">最大间隙 X_max</span>
+                <span id="fit-max-val" class="font-mono text-slate-100">+50 μm (+0.050 mm)</span>
+              </div>
+              <div class="flex justify-between">
+                <span id="fit-min-lbl" class="text-slate-400">最小间隙 X_min</span>
+                <span id="fit-min-val" class="font-mono text-slate-100">+9 μm (+0.009 mm)</span>
+              </div>
+            </div>
+
+            <div id="fit-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
+          </div>
+
+          <div class="xl:col-span-7 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- 孔公差卡片 -->
+              <div class="cad-card rounded-xl p-4 border-l-4 border-l-sky-400">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-semibold text-sky-400">孔 (Hole)</span>
+                  <span id="fit-hole-sym" class="font-mono text-sm font-bold text-slate-100">Ø40 H7</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">上偏差 ES</div>
+                    <div id="fit-hole-es" class="text-sky-300 font-semibold">+25 μm</div>
+                  </div>
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">下偏差 EI</div>
+                    <div id="fit-hole-ei" class="text-sky-300 font-semibold">0 μm</div>
+                  </div>
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">最大极限尺寸</div>
+                    <div id="fit-hole-max" class="text-slate-100">40.025 mm</div>
+                  </div>
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">最小极限尺寸</div>
+                    <div id="fit-hole-min" class="text-slate-100">40.000 mm</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 轴公差卡片 -->
+              <div class="cad-card rounded-xl p-4 border-l-4 border-l-amber-400">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-semibold text-amber-400">轴 (Shaft)</span>
+                  <span id="fit-shaft-sym" class="font-mono text-sm font-bold text-slate-100">Ø40 g6</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">上偏差 es</div>
+                    <div id="fit-shaft-es" class="text-amber-300 font-semibold">-9 μm</div>
+                  </div>
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">下偏差 ei</div>
+                    <div id="fit-shaft-ei" class="text-amber-300 font-semibold">-25 μm</div>
+                  </div>
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">最大极限尺寸</div>
+                    <div id="fit-shaft-max" class="text-slate-100">39.991 mm</div>
+                  </div>
+                  <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
+                    <div class="text-[10px] text-slate-500">最小极限尺寸</div>
+                    <div id="fit-shaft-min" class="text-slate-100">39.975 mm</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 可视化公差带分布图 -->
+            <div class="cad-card rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-2">公差带分布示意图（以零线 0 μm 为基准）</div>
+              <div class="blueprint-viewport rounded-lg p-2 flex items-center justify-center">
+                <svg id="fit-svg" viewBox="0 0 500 200" class="w-full max-w-xl h-48"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <details class="cad-card rounded-xl p-4 group">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between select-none">
+            <span>📐 核心计算公式（点击展开核对）</span>
+            <span class="text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono space-y-1.5 leading-relaxed">
+            <p>• 最大间隙/最小过盈：X_max = ES - ei；最小间隙/最大过盈：X_min = EI - es</p>
+            <p>• 当 X_min ≥ 0 时为间隙配合；当 X_max ≤ 0 时为过盈配合；当 X_max > 0 且 X_min < 0 时为过渡配合</p>
+            <p>• 标准公差与基本偏差依据 GB/T 1800.2 / ISO 286-2 分段表查取</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- =========================================================
+           模块 6: 圆柱螺旋压缩弹簧计算 (Compression Spring)
+           ========================================================= -->
+      <section id="mod-spring" class="module-section hidden space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-5 cad-card rounded-xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>弹簧几何与材料参数
+            </h3>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">材料线径 d (mm)</label>
+                <input id="spr-d" type="number" value="3.0" min="0.2" step="0.2" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">弹簧中径 D (mm)</label>
+                <input id="spr-D" type="number" value="24.0" min="2" step="1" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">有效圈数 n</label>
+                <input id="spr-n" type="number" value="8" min="2" step="0.5" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">自由高度 H₀ (mm)</label>
+                <input id="spr-H0" type="number" value="60" min="5" step="2" class="cad-input w-full rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs text-slate-400">工作压缩量 f (mm)</label>
+                <input id="spr-f" type="number" value="18" min="0" step="1" class="cad-input w-20 rounded px-2 py-0.5 text-xs font-mono text-right" />
+              </div>
+              <input id="spr-f-slider" type="range" min="0" max="40" step="0.5" value="18" class="w-full accent-sky-400 cursor-pointer" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">弹簧材料</label>
+              <select id="spr-mat" class="cad-input w-full rounded-lg px-3 py-2 text-sm">
+                <option value="65Mn" selected>65Mn 碳素弹簧钢 — G=79 GPa, [τ]=650 MPa</option>
+                <option value="SWP">琴钢丝 SWP — G=80 GPa, [τ]=800 MPa</option>
+                <option value="304">304 不锈钢丝 — G=71 GPa, [τ]=500 MPa</option>
+              </select>
+            </div>
+
+            <div id="spr-warn" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5"></div>
+            <div id="spr-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
+          </div>
+
+          <div class="xl:col-span-7 space-y-5">
+            <div class="cad-card rounded-xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+                  <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>弹簧性能与强度校核
+                </h3>
+                <span id="spr-status" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">✓ 校核通过</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">弹簧刚度 k</div>
+                  <div id="spr-res-k" class="text-lg font-bold font-mono text-sky-400 mt-0.5">7.24</div>
+                  <div class="text-[10px] text-slate-500 font-mono">N/mm</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">工作载荷 F</div>
+                  <div id="spr-res-F" class="text-lg font-bold font-mono text-slate-100 mt-0.5">130.3</div>
+                  <div class="text-[10px] text-slate-500 font-mono">N</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">最大切应力 τ</div>
+                  <div id="spr-res-tau" class="text-lg font-bold font-mono text-emerald-400 mt-0.5">349.1</div>
+                  <div class="text-[10px] text-slate-500 font-mono">MPa</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">旋绕比 C / 曲度 K</div>
+                  <div id="spr-res-ck" class="text-sm font-bold font-mono text-slate-200 mt-1">8.00 / 1.184</div>
+                  <div class="text-[10px] text-slate-500 font-mono">推荐 C = 4~12</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">压并高度 Hb</div>
+                  <div id="spr-res-hb" class="text-base font-bold font-mono text-slate-200 mt-0.5">28.5 mm</div>
+                  <div class="text-[10px] text-slate-500 font-mono">按两端并紧磨平</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-lg p-3 border border-slate-800">
+                  <div class="text-[11px] text-slate-400">工作高度 H</div>
+                  <div id="spr-res-h" class="text-base font-bold font-mono text-amber-400 mt-0.5">42.0 mm</div>
+                  <div class="text-[10px] text-slate-500 font-mono">H₀ - f</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cad-card rounded-xl p-4">
+              <div class="text-xs text-slate-400 mb-2">动态弹簧压缩示意图（拖动左侧压缩量滑块实时预览）</div>
+              <div class="blueprint-viewport rounded-lg p-2 flex items-center justify-center">
+                <svg id="spr-svg" viewBox="0 0 460 190" class="w-full max-w-lg h-44"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <details class="cad-card rounded-xl p-4 group">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between select-none">
+            <span>📐 核心计算公式（点击展开核对）</span>
+            <span class="text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono space-y-1.5 leading-relaxed">
+            <p>• 旋绕比：C = D / d；Wahl 曲度系数：K = (4C - 1)/(4C - 4) + 0.615 / C</p>
+            <p>• 弹簧刚度：k = (G·1000·d⁴) / (8·D³·n) (N/mm)；工作载荷：F = k·f (N)</p>
+            <p>• 最大切应力：τ = K · (8·F·D) / (π·d³) (MPa)；压并高度：H_b ≈ (n + 1.5)·d (mm)</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- =========================================================
+           模块 7: 常用工程材料库 & 机械单位换算 (Materials & Converter)
+           ========================================================= -->
+      <section id="mod-mat" class="module-section hidden space-y-6">
+        <!-- 材料库 -->
+        <div class="cad-card rounded-xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>常用工程材料力学性能库
+            </h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="mat-search" type="text" placeholder="搜索牌号或用途..." class="cad-input rounded-lg px-3 py-1.5 text-xs w-44" />
+              <select id="mat-cat" class="cad-input rounded-lg px-3 py-1.5 text-xs">
+                <option value="all">全部类别</option>
+                <option value="碳钢">碳钢</option>
+                <option value="合金钢">合金钢</option>
+                <option value="铝合金">铝合金</option>
+                <option value="不锈钢">不锈钢</option>
+                <option value="铜合金">铜合金</option>
+                <option value="工程塑料">工程塑料</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border border-slate-800">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900/90 text-slate-400 font-mono border-b border-slate-800">
+                <tr>
+                  <th class="px-3 py-2.5">牌号</th>
+                  <th class="px-3 py-2.5">类别</th>
+                  <th class="px-3 py-2.5">密度 (g/cm³)</th>
+                  <th class="px-3 py-2.5">弹性模量 E (GPa)</th>
+                  <th class="px-3 py-2.5">屈服强度 (MPa)</th>
+                  <th class="px-3 py-2.5">抗拉强度 (MPa)</th>
+                  <th class="px-3 py-2.5">典型用途</th>
+                </tr>
+              </thead>
+              <tbody id="mat-tbody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 单位换算器 -->
+        <div class="cad-card rounded-xl p-5 space-y-4">
+          <h3 class="text-sm font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-sky-400 rounded-full"></span>高频机械工程单位双向实时换算
+          </h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 扭矩 -->
+            <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-2.5">
+              <div class="text-xs font-semibold text-slate-300">扭矩 (Torque)</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">N·m</label>
+                  <input id="conv-t-nm" type="number" value="10" oninput="convTorque('nm')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">kgf·cm</label>
+                  <input id="conv-t-kgfcm" type="number" oninput="convTorque('kgfcm')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">lbf·ft</label>
+                  <input id="conv-t-lbfft" type="number" oninput="convTorque('lbfft')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 应力压强 -->
+            <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-2.5">
+              <div class="text-xs font-semibold text-slate-300">应力 / 压强 (Stress & Pressure)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">MPa</label>
+                  <input id="conv-p-mpa" type="number" value="1" oninput="convPress('mpa')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">bar</label>
+                  <input id="conv-p-bar" type="number" oninput="convPress('bar')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">psi</label>
+                  <input id="conv-p-psi" type="number" oninput="convPress('psi')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">kgf/mm²</label>
+                  <input id="conv-p-kgf" type="number" oninput="convPress('kgf')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 功率 -->
+            <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-2.5">
+              <div class="text-xs font-semibold text-slate-300">功率 (Power)</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">kW</label>
+                  <input id="conv-pw-kw" type="number" value="7.5" oninput="convPower('kw')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">HP (机械马力)</label>
+                  <input id="conv-pw-hp" type="number" oninput="convPower('hp')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">W</label>
+                  <input id="conv-pw-w" type="number" oninput="convPower('w')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 转速与角速度 -->
+            <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-2.5">
+              <div class="text-xs font-semibold text-slate-300">转速与角速度 (Speed)</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">rpm (r/min)</label>
+                  <input id="conv-sp-rpm" type="number" value="1500" oninput="convSpeed('rpm')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 font-mono mb-1">rad/s</label>
+                  <input id="conv-sp-rad" type="number" oninput="convSpeed('rad')" class="cad-input w-full rounded px-2 py-1.5 text-xs font-mono" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast 消息提示框（替代 alert） -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-slate-800 border border-sky-500/50 text-sky-300 text-xs font-medium shadow-xl transform translate-y-16 opacity-0 transition-all duration-200 pointer-events-none flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+    <span id="toast-msg">已复制到剪贴板</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 模块定义与导航系统
+    // =========================================================================
+    const MODULES = [
+      { id: 'bolt', badge: 'MOD-01', title: '螺栓与螺纹强度校核', sub: 'ISO 公制粗牙螺纹预紧力、拧紧扭矩与轴向安全系数校核', icon: '🔩' },
+      { id: 'gear', badge: 'MOD-02', title: '直齿圆柱齿轮传动计算', sub: '标准渐开线直齿轮几何尺寸、受力分析与实时啮合仿真', icon: '⚙️' },
+      { id: 'shaft', badge: 'MOD-03', title: '轴的扭转强度与刚度校核', sub: '实心/空心圆轴最大切应力、单位扭转角与截面特性计算', icon: '📏' },
+      { id: 'beam', badge: 'MOD-04', title: '梁的弯曲应力与挠度计算', sub: '简支梁与悬臂梁典型工况最大弯矩、正应力与挠跨比校核', icon: '📐' },
+      { id: 'fit', badge: 'MOD-05', title: 'ISO 公差与配合速查', sub: 'GB/T 1800 基孔制常用配合极限偏差、间隙过盈与公差带图', icon: '🎯' },
+      { id: 'spring', badge: 'MOD-06', title: '圆柱螺旋压缩弹簧计算', sub: '刚度、Wahl 曲度修正切应力、压并高度与实时压缩预览', icon: '🌀' },
+      { id: 'mat', badge: 'MOD-07', title: '工程材料库 & 单位换算', sub: '常用机械材料力学性能检索与高频工程单位双向实时换算', icon: '📚' },
+    ];
+
+    let currentMod = 'bolt';
+
+    function initNavigation() {
+      const navList = document.getElementById('nav-list');
+      navList.innerHTML = MODULES.map(m => `
+        <button data-mod="${m.id}" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-3 transition text-sm">
+          <span class="text-base">${m.icon}</span>
+          <div class="min-w-0 flex-1">
+            <div class="font-medium truncate">${m.title}</div>
+            <div class="text-[10px] font-mono opacity-60">${m.badge}</div>
+          </div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchModule(btn.dataset.mod);
+          closeMobileMenu();
+        });
+      });
+
+      // 移动端菜单控制
+      document.getElementById('mobile-menu-btn').addEventListener('click', openMobileMenu);
+      document.getElementById('sidebar-overlay').addEventListener('click', closeMobileMenu);
+    }
+
+    function openMobileMenu() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.remove('hidden');
+    }
+
+    function closeMobileMenu() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+    }
+
+    function switchModule(modId) {
+      currentMod = modId;
+      const mod = MODULES.find(m => m.id === modId);
+      document.getElementById('header-badge').textContent = mod.badge;
+      document.getElementById('header-title').textContent = mod.title;
+      document.getElementById('header-subtitle').textContent = mod.sub;
+
+      document.querySelectorAll('.module-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`mod-${modId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.mod === modId) {
+          btn.className = 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-3 transition text-sm bg-sky-500/15 text-sky-300 border border-sky-500/30 shadow-sm';
+        } else {
+          btn.className = 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-3 transition text-sm text-slate-400 hover:bg-slate-800/70 hover:text-slate-200 border border-transparent';
+        }
+      });
+
+      if (modId === 'gear') {
+        resizeGearCanvas();
+      }
+    }
+
+    // Toast 提示
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('translate-y-16', 'opacity-0');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 2. 模块 1: 螺栓与螺纹强度校核
+    // =========================================================================
+    const BOLT_SPECS = {
+      'M3':  { d: 3,  P: 0.5,  As: 5.03,  tap: 2.5,  clear: 3.4 },
+      'M4':  { d: 4,  P: 0.7,  As: 8.78,  tap: 3.3,  clear: 4.5 },
+      'M5':  { d: 5,  P: 0.8,  As: 14.2,  tap: 4.2,  clear: 5.5 },
+      'M6':  { d: 6,  P: 1.0,  As: 20.1,  tap: 5.0,  clear: 6.6 },
+      'M8':  { d: 8,  P: 1.25, As: 36.6,  tap: 6.8,  clear: 9.0 },
+      'M10': { d: 10, P: 1.5,  As: 58.0,  tap: 8.5,  clear: 11.0 },
+      'M12': { d: 12, P: 1.75, As: 84.3,  tap: 10.2, clear: 13.5 },
+      'M16': { d: 16, P: 2.0,  As: 157,   tap: 14.0, clear: 17.5 },
+      'M20': { d: 20, P: 2.5,  As: 245,   tap: 17.5, clear: 22.0 },
+      'M24': { d: 24, P: 3.0,  As: 353,   tap: 21.0, clear: 26.0 },
+      'M30': { d: 30, P: 3.5,  As: 561,   tap: 26.5, clear: 33.0 },
+    };
+
+    const BOLT_GRADES = {
+      '4.8':  { Rm: 400,  Rp: 320 },
+      '8.8':  { Rm: 800,  Rp: 640 },
+      '10.9': { Rm: 1000, Rp: 900 },
+      '12.9': { Rm: 1200, Rp: 1080 },
+    };
+
+    function initBolt() {
+      const sel = document.getElementById('bolt-spec');
+      sel.innerHTML = Object.keys(BOLT_SPECS).map(k => `<option value="${k}" ${k === 'M10' ? 'selected' : ''}>${k} (粗牙)</option>`).join('');
+      ['bolt-spec', 'bolt-grade', 'bolt-load', 'bolt-mu', 'bolt-ratio'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calcBolt);
+      });
+      calcBolt();
+    }
+
+    function setBoltMu(val) {
+      document.getElementById('bolt-mu').value = val;
+      calcBolt();
+    }
+
+    function calcBolt() {
+      const specKey = document.getElementById('bolt-spec').value;
+      const gradeKey = document.getElementById('bolt-grade').value;
+      const spec = BOLT_SPECS[specKey];
+      const grade = BOLT_GRADES[gradeKey];
+
+      const F = parseFloat(document.getElementById('bolt-load').value);
+      const mu = parseFloat(document.getElementById('bolt-mu').value);
+      const ratio = parseFloat(document.getElementById('bolt-ratio').value);
+      document.getElementById('bolt-ratio-val').textContent = `${ratio}%`;
+
+      document.getElementById('bolt-info-p').textContent = `${spec.P.toFixed(2)} mm`;
+      document.getElementById('bolt-info-as').textContent = `${spec.As} mm²`;
+      document.getElementById('bolt-info-hole').textContent = `${spec.tap} / ${spec.clear} mm`;
+
+      const errEl = document.getElementById('bolt-error');
+      if (isNaN(F) || F < 0 || isNaN(mu) || mu <= 0 || mu > 1) {
+        errEl.textContent = '请输入有效的轴向载荷 (≥0) 和摩擦系数 (0 < μ ≤ 1)。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      const Fmax = grade.Rp * spec.As; // N
+      const F0 = (ratio / 100) * Fmax; // N
+      const d2 = spec.d - 0.6495 * spec.P;
+      // 综合螺纹摩擦与支承面摩擦的拧紧扭矩 (N·m)
+      const T = (F0 * (0.159 * spec.P + 0.578 * mu * d2 + 0.65 * mu * spec.d)) / 1000;
+      const S = F > 0 ? Fmax / F : 99.9;
+
+      document.getElementById('bolt-res-t').textContent = T.toFixed(1);
+      document.getElementById('bolt-res-f0').textContent = (F0 / 1000).toFixed(2);
+      document.getElementById('bolt-res-fmax').textContent = (Fmax / 1000).toFixed(2);
+      document.getElementById('bolt-res-s').textContent = F > 0 ? S.toFixed(2) : '∞';
+
+      const statusEl = document.getElementById('bolt-status');
+      const sEl = document.getElementById('bolt-res-s');
+      if (S >= 1.5 && F <= F0) {
+        statusEl.textContent = '✓ 校核通过';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+        sEl.className = 'text-xl font-bold font-mono text-emerald-400 mt-1';
+      } else {
+        statusEl.textContent = F > F0 ? '✕ 载荷超过预紧力' : '✕ 强度不足 (S < 1.5)';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/40';
+        sEl.className = 'text-xl font-bold font-mono text-red-400 mt-1';
+      }
+
+      drawBoltSVG(specKey, spec.d, spec.P, T, F);
+    }
+
+    function drawBoltSVG(specKey, d, P, T, F) {
+      const svg = document.getElementById('bolt-svg');
+      svg.innerHTML = `
+        <defs>
+          <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+          </marker>
+          <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+        <!-- 中心轴线 -->
+        <line x1="40" y1="100" x2="470" y2="100" stroke="#334155" stroke-dasharray="6 4" stroke-width="1"/>
+        <!-- 六角螺栓头 -->
+        <rect x="90" y="55" width="42" height="90" rx="3" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="90" y1="77" x2="132" y2="77" stroke="#38bdf8" stroke-width="1" opacity="0.6"/>
+        <line x1="90" y1="123" x2="132" y2="123" stroke="#38bdf8" stroke-width="1" opacity="0.6"/>
+        <!-- 光杆部分 -->
+        <rect x="132" y="75" width="110" height="50" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+        <!-- 螺纹部分 -->
+        <rect x="242" y="77" width="145" height="46" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+        ${Array.from({length: 14}, (_, i) => {
+          const x = 250 + i * 10;
+          return `<line x1="${x}" y1="77" x2="${x-4}" y2="123" stroke="#38bdf8" stroke-width="1.2" opacity="0.7"/>`;
+        }).join('')}
+        <!-- 倒角端 -->
+        <polygon points="387,77 397,84 397,116 387,123" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+
+        <!-- 尺寸标注 d -->
+        <line x1="175" y1="75" x2="175" y2="38" stroke="#94a3b8" stroke-width="1"/>
+        <line x1="175" y1="125" x2="175" y2="162" stroke="#94a3b8" stroke-width="1"/>
+        <line x1="175" y1="75" x2="175" y2="125" stroke="#38bdf8" stroke-width="1.5" marker-start="url(#arr-cyan)" marker-end="url(#arr-cyan)"/>
+        <text x="183" y="48" fill="#38bdf8" font-size="12" font-family="JetBrains Mono">${specKey} (d=${d}mm)</text>
+
+        <!-- 螺距标注 P -->
+        <line x1="290" y1="77" x2="290" y2="55" stroke="#94a3b8" stroke-width="1"/>
+        <line x1="310" y1="77" x2="310" y2="55" stroke="#94a3b8" stroke-width="1"/>
+        <text x="275" y="48" fill="#cbd5e1" font-size="11" font-family="JetBrains Mono">P=${P}mm</text>
+
+        <!-- 拧紧扭矩 T 弧线 -->
+        <path d="M 70 65 A 38 38 0 0 0 70 135" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr-amber)"/>
+        <text x="12" y="104" fill="#f59e0b" font-size="12" font-family="JetBrains Mono" font-weight="bold">T=${T.toFixed(1)}N·m</text>
+
+        <!-- 轴向拉力 F -->
+        <line x1="405" y1="100" x2="468" y2="100" stroke="#10b981" stroke-width="2.5" marker-end="url(#arr-cyan)"/>
+        <text x="405" y="88" fill="#10b981" font-size="12" font-family="JetBrains Mono" font-weight="bold">F=${(F/1000).toFixed(1)}kN</text>
+      `;
+    }
+
+    // =========================================================================
+    // 3. 模块 2: 直齿圆柱齿轮传动计算 + Canvas 实时动画
+    // =========================================================================
+    let gearAnimRunning = true;
+    let gearAngle1 = 0;
+    let gearState = { m: 2, z1: 18, z2: 36, n1: 1450 };
+
+    function initGear() {
+      ['gear-m', 'gear-z1', 'gear-z2', 'gear-alpha', 'gear-p', 'gear-n1'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calcGear);
+      });
+      document.getElementById('gear-toggle-anim').addEventListener('click', () => {
+        gearAnimRunning = !gearAnimRunning;
+        document.getElementById('gear-toggle-anim').textContent = gearAnimRunning ? '⏸ 暂停' : '▶ 运行';
+      });
+      window.addEventListener('resize', resizeGearCanvas);
+      calcGear();
+      resizeGearCanvas();
+      requestAnimationFrame(animateGears);
+    }
+
+    function setGearM(val) {
+      document.getElementById('gear-m').value = val;
+      calcGear();
+    }
+
+    function calcGear() {
+      const m = parseFloat(document.getElementById('gear-m').value);
+      const z1 = parseInt(document.getElementById('gear-z1').value, 10);
+      const z2 = parseInt(document.getElementById('gear-z2').value, 10);
+      const alpha = parseFloat(document.getElementById('gear-alpha').value);
+      const P = parseFloat(document.getElementById('gear-p').value);
+      const n1 = parseFloat(document.getElementById('gear-n1').value);
+
+      const errEl = document.getElementById('gear-error');
+      const warnEl = document.getElementById('gear-warn');
+
+      if ([m, z1, z2, alpha, P, n1].some(v => isNaN(v) || v <= 0) || z1 < 6 || z2 < 6) {
+        errEl.textContent = '请输入有效的正数参数（齿数 z ≥ 6）。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      gearState = { m, z1, z2, n1 };
+
+      const i = z2 / z1;
+      const d1 = m * z1, d2 = m * z2;
+      const da1 = m * (z1 + 2), da2 = m * (z2 + 2);
+      const df1 = m * (z1 - 2.5), df2 = m * (z2 - 2.5);
+      const a = m * (z1 + z2) / 2;
+      const T1 = 9550 * P / n1;
+      const T2 = T1 * i;
+      const Ft = 2000 * T1 / d1;
+      const Fr = Ft * Math.tan(alpha * Math.PI / 180);
+      const v = Math.PI * d1 * n1 / 60000;
+
+      document.getElementById('gear-ratio-badge').textContent = `传动比 i = ${i.toFixed(3)}`;
+      document.getElementById('gear-res-a').textContent = `${a.toFixed(2)} mm`;
+      document.getElementById('gear-res-d').textContent = `${d1.toFixed(1)} / ${d2.toFixed(1)}`;
+      document.getElementById('gear-res-da').textContent = `${da1.toFixed(1)} / ${da2.toFixed(1)}`;
+      document.getElementById('gear-res-df').textContent = `${df1.toFixed(1)} / ${df2.toFixed(1)}`;
+      document.getElementById('gear-res-t').textContent = `${T1.toFixed(1)} / ${T2.toFixed(1)}`;
+      document.getElementById('gear-res-ft').textContent = `${Math.round(Ft)} N`;
+      document.getElementById('gear-res-fr').textContent = `${Math.round(Fr)} N`;
+      document.getElementById('gear-res-v').textContent = `${v.toFixed(2)} m/s`;
+
+      if (z1 < 17 || z2 < 17) {
+        warnEl.textContent = `⚠ 根切风险提示：当前存在齿数 < 17（z₁=${z1}, z₂=${z2}），标准直齿轮可能发生根切，建议采用正变位齿轮或增加齿数。`;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+    }
+
+    function resizeGearCanvas() {
+      const wrap = document.getElementById('gear-canvas-wrap');
+      const canvas = document.getElementById('gear-canvas');
+      if (!wrap || !canvas || wrap.clientWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = wrap.clientWidth * dpr;
+      canvas.height = wrap.clientHeight * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawSingleGear(ctx, cx, cy, z, rPitch, angle, color) {
+      const rAdd = rPitch * (1 + 2 / z);
+      const rDed = rPitch * (1 - 2.3 / z);
+      const step = (Math.PI * 2) / z;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+
+      ctx.beginPath();
+      for (let i = 0; i < z; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.22;
+        const a2 = a0 + step * 0.32;
+        const a3 = a0 + step * 0.68;
+        const a4 = a0 + step * 0.78;
+        if (i === 0) ctx.moveTo(Math.cos(a0) * rDed, Math.sin(a0) * rDed);
+        else ctx.lineTo(Math.cos(a0) * rDed, Math.sin(a0) * rDed);
+        ctx.lineTo(Math.cos(a1) * rDed, Math.sin(a1) * rDed);
+        ctx.lineTo(Math.cos(a2) * rAdd, Math.sin(a2) * rAdd);
+        ctx.lineTo(Math.cos(a3) * rAdd, Math.sin(a3) * rAdd);
+        ctx.lineTo(Math.cos(a4) * rDed, Math.sin(a4) * rDed);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color + '22';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // 中心轴孔与键槽
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(5, rDed * 0.25), 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.stroke();
+
+      // 分度圆虚线
+      ctx.beginPath();
+      ctx.setLineDash([4, 3]);
+      ctx.arc(0, 0, rPitch, 0, Math.PI * 2);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    }
+
+    function animateGears() {
+      const canvas = document.getElementById('gear-canvas');
+      const wrap = document.getElementById('gear-canvas-wrap');
+      if (currentMod === 'gear' && canvas && wrap && wrap.clientWidth > 0) {
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        const { m, z1, z2 } = gearState;
+        const totalPitch = (z1 + z2) * m;
+        const maxR = Math.max(z1, z2) * m / 2;
+        const scale = Math.min((w * 0.78) / totalPitch, (h * 0.78) / (maxR * 2.3));
+
+        const r1 = (z1 * m / 2) * scale;
+        const r2 = (z2 * m / 2) * scale;
+        const dist = r1 + r2;
+        const cx1 = (w - dist) / 2 + r1 * 0.15;
+        const cx2 = cx1 + dist;
+        const cy = h / 2;
+
+        if (gearAnimRunning) {
+          gearAngle1 += 0.015;
+        }
+        // 大齿轮反向旋转，带初始相位对齐齿槽
+        const gearAngle2 = -gearAngle1 * (z1 / z2) + Math.PI / z2;
+
+        drawSingleGear(ctx, cx1, cy, z1, r1, gearAngle1, '#38bdf8');
+        drawSingleGear(ctx, cx2, cy, z2, r2, gearAngle2, '#10b981');
+
+        // 中心距标注
+        ctx.beginPath();
+        ctx.moveTo(cx1, cy);
+        ctx.lineTo(cx2, cy);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '11px JetBrains Mono';
+        ctx.textAlign = 'center';
+        ctx.fillText(`a = ${(m * (z1 + z2) / 2).toFixed(1)} mm`, (cx1 + cx2) / 2, cy - 8);
+      }
+      requestAnimationFrame(animateGears);
+    }
+
+    // =========================================================================
+    // 4. 模块 3: 轴的扭转强度与刚度校核
+    // =========================================================================
+    let shaftType = 'solid';
+    const SHAFT_MATS = {
+      '45':   { G: 80,   tauAllow: 45 },
+      '40Cr': { G: 81,   tauAllow: 55 },
+      'Q235': { G: 79,   tauAllow: 30 },
+      '7075': { G: 26.9, tauAllow: 90 },
+      '304':  { G: 77,   tauAllow: 40 },
+    };
+
+    function initShaft() {
+      ['shaft-D', 'shaft-d', 'shaft-P', 'shaft-n', 'shaft-mat'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calcShaft);
+      });
+      calcShaft();
+    }
+
+    function setShaftType(type) {
+      shaftType = type;
+      const btnSolid = document.getElementById('shaft-type-solid');
+      const btnHollow = document.getElementById('shaft-type-hollow');
+      const dWrap = document.getElementById('shaft-d-wrap');
+      const dInput = document.getElementById('shaft-d');
+
+      if (type === 'solid') {
+        btnSolid.className = 'py-1.5 text-xs font-medium rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        btnHollow.className = 'py-1.5 text-xs font-medium rounded-md text-slate-400 hover:text-slate-200';
+        dWrap.classList.add('opacity-40', 'pointer-events-none');
+        dInput.disabled = true;
+      } else {
+        btnHollow.className = 'py-1.5 text-xs font-medium rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        btnSolid.className = 'py-1.5 text-xs font-medium rounded-md text-slate-400 hover:text-slate-200';
+        dWrap.classList.remove('opacity-40', 'pointer-events-none');
+        dInput.disabled = false;
+      }
+      calcShaft();
+    }
+
+    function calcShaft() {
+      const D = parseFloat(document.getElementById('shaft-D').value);
+      const d = shaftType === 'hollow' ? parseFloat(document.getElementById('shaft-d').value) : 0;
+      const P = parseFloat(document.getElementById('shaft-P').value);
+      const n = parseFloat(document.getElementById('shaft-n').value);
+      const mat = SHAFT_MATS[document.getElementById('shaft-mat').value];
+
+      const errEl = document.getElementById('shaft-error');
+      if ([D, P, n].some(v => isNaN(v) || v <= 0) || (shaftType === 'hollow' && (isNaN(d) || d <= 0 || d >= D))) {
+        errEl.textContent = shaftType === 'hollow' && d >= D ? '空心轴内径 d 必须小于外径 D。' : '请输入有效的正数参数。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      const T = 9550 * P / n; // N·m
+      const Ip = Math.PI * (Math.pow(D, 4) - Math.pow(d, 4)) / 32; // mm⁴
+      const Wp = Ip / (D / 2); // mm³
+      const tau = (T * 1000) / Wp; // MPa
+      const phi = ((T * 1000) / (mat.G * Ip)) * (180 / Math.PI); // °/m
+      const S = mat.tauAllow / tau;
+
+      document.getElementById('shaft-res-T').textContent = T.toFixed(2);
+      document.getElementById('shaft-res-tau').textContent = tau.toFixed(2);
+      document.getElementById('shaft-res-phi').textContent = phi.toFixed(3);
+      document.getElementById('shaft-res-wp').textContent = Math.round(Wp).toLocaleString();
+      document.getElementById('shaft-res-ip').textContent = Math.round(Ip).toLocaleString();
+      document.getElementById('shaft-res-s').textContent = S.toFixed(2);
+
+      const statusEl = document.getElementById('shaft-status');
+      if (tau <= mat.tauAllow && phi <= 1.0) {
+        statusEl.textContent = '✓ 强度与刚度满足';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+      } else if (tau > mat.tauAllow) {
+        statusEl.textContent = '✕ 扭转强度不足';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/40';
+      } else {
+        statusEl.textContent = '⚠ 刚度偏弱 (φ > 1°/m)';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/40';
+      }
+
+      drawShaftSVG(D, d);
+    }
+
+    function drawShaftSVG(D, d) {
+      const svg = document.getElementById('shaft-svg');
+      const rOut = 62;
+      const rIn = d > 0 ? (d / D) * rOut : 0;
+      svg.innerHTML = `
+        <line x1="80" y1="90" x2="340" y2="90" stroke="#334155" stroke-dasharray="5 4"/>
+        <line x1="210" y1="15" x2="210" y2="165" stroke="#334155" stroke-dasharray="5 4"/>
+        <circle cx="210" cy="90" r="${rOut}" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="2.2"/>
+        ${rIn > 0 ? `<circle cx="210" cy="90" r="${rIn}" fill="#0b1120" stroke="#f59e0b" stroke-width="2"/>` : ''}
+        <text x="290" y="50" fill="#38bdf8" font-size="12" font-family="JetBrains Mono">外径 D = ${D} mm</text>
+        ${rIn > 0 ? `<text x="290" y="72" fill="#f59e0b" font-size="12" font-family="JetBrains Mono">内径 d = ${d} mm</text>` : `<text x="290" y="72" fill="#94a3b8" font-size="11" font-family="JetBrains Mono">实心圆截面</text>`}
+      `;
+    }
+
+    // =========================================================================
+    // 5. 模块 4: 梁的弯曲应力与挠度计算
+    // =========================================================================
+    let beamCase = 1;
+    let beamSec = 'rect';
+    const BEAM_MATS = {
+      'Q235': { E: 206,  sy: 235 },
+      '45':   { E: 210,  sy: 355 },
+      '6061': { E: 68.9, sy: 276 },
+      '7075': { E: 71.7, sy: 503 },
+      '304':  { E: 193,  sy: 205 },
+    };
+
+    function initBeam() {
+      ['beam-dim1', 'beam-dim2', 'beam-L', 'beam-load', 'beam-mat'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calcBeam);
+      });
+      calcBeam();
+    }
+
+    function setBeamCase(c) {
+      beamCase = c;
+      [1, 2, 3].forEach(i => {
+        const el = document.getElementById(`beam-case-${i}`);
+        el.className = i === c
+          ? 'p-2 rounded-lg text-[11px] font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 text-center'
+          : 'p-2 rounded-lg text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 text-center';
+      });
+      const lbl = document.getElementById('beam-load-lbl');
+      const inp = document.getElementById('beam-load');
+      if (c === 2) {
+        lbl.textContent = '均布载荷 q (N/mm)';
+        if (parseFloat(inp.value) > 500) inp.value = 5;
+      } else {
+        lbl.textContent = '集中载荷 F (N)';
+        if (parseFloat(inp.value) < 50) inp.value = 5000;
+      }
+      calcBeam();
+    }
+
+    function setBeamSec(sec) {
+      beamSec = sec;
+      ['rect', 'circle', 'tube'].forEach(s => {
+        const el = document.getElementById(`beam-sec-${s}`);
+        el.className = s === sec
+          ? 'py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40'
+          : 'py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800';
+      });
+      const lbl1 = document.getElementById('beam-dim1-lbl');
+      const lbl2 = document.getElementById('beam-dim2-lbl');
+      const wrap2 = document.getElementById('beam-dim2-wrap');
+      const d1 = document.getElementById('beam-dim1');
+      const d2 = document.getElementById('beam-dim2');
+
+      if (sec === 'rect') {
+        lbl1.textContent = '截面宽度 b (mm)';
+        lbl2.textContent = '截面高度 h (mm)';
+        wrap2.classList.remove('hidden');
+        d1.value = 40; d2.value = 60;
+      } else if (sec === 'circle') {
+        lbl1.textContent = '圆截面直径 D (mm)';
+        wrap2.classList.add('hidden');
+        d1.value = 50;
+      } else {
+        lbl1.textContent = '圆管外径 D (mm)';
+        lbl2.textContent = '圆管壁厚 t (mm)';
+        wrap2.classList.remove('hidden');
+        d1.value = 60; d2.value = 5;
+      }
+      calcBeam();
+    }
+
+    function calcBeam() {
+      const dim1 = parseFloat(document.getElementById('beam-dim1').value);
+      const dim2 = parseFloat(document.getElementById('beam-dim2').value);
+      const L = parseFloat(document.getElementById('beam-L').value);
+      const load = parseFloat(document.getElementById('beam-load').value);
+      const mat = BEAM_MATS[document.getElementById('beam-mat').value];
+
+      const errEl = document.getElementById('beam-error');
+      if ([dim1, L, load].some(v => isNaN(v) || v <= 0) || (beamSec !== 'circle' && (isNaN(dim2) || dim2 <= 0))) {
+        errEl.textContent = '请输入有效的正数尺寸与载荷。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (beamSec === 'tube' && dim2 * 2 >= dim1) {
+        errEl.textContent = '圆管壁厚 t 必须小于外径 D 的一半。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      let I = 0, W = 0;
+      if (beamSec === 'rect') {
+        I = dim1 * Math.pow(dim2, 3) / 12;
+        W = dim1 * Math.pow(dim2, 2) / 6;
+      } else if (beamSec === 'circle') {
+        I = Math.PI * Math.pow(dim1, 4) / 64;
+        W = Math.PI * Math.pow(dim1, 3) / 32;
+      } else {
+        const dIn = dim1 - 2 * dim2;
+        I = Math.PI * (Math.pow(dim1, 4) - Math.pow(dIn, 4)) / 64;
+        W = I / (dim1 / 2);
+      }
+
+      const E_mpa = mat.E * 1000;
+      let M_nmm = 0, delta = 0;
+      if (beamCase === 1) {
+        M_nmm = load * L / 4;
+        delta = (load * Math.pow(L, 3)) / (48 * E_mpa * I);
+      } else if (beamCase === 2) {
+        M_nmm = load * L * L / 8;
+        delta = (5 * load * Math.pow(L, 4)) / (384 * E_mpa * I);
+      } else {
+        M_nmm = load * L;
+        delta = (load * Math.pow(L, 3)) / (3 * E_mpa * I);
+      }
+
+      const sigma = M_nmm / W;
+      const S = mat.sy / sigma;
+      const ratioDen = delta > 0 ? Math.round(L / delta) : 99999;
+
+      document.getElementById('beam-res-M').textContent = (M_nmm / 1000).toFixed(1);
+      document.getElementById('beam-res-sigma').textContent = sigma.toFixed(2);
+      document.getElementById('beam-res-delta').textContent = delta.toFixed(3);
+      document.getElementById('beam-res-ratio').textContent = `1 / ${ratioDen}`;
+      document.getElementById('beam-res-s').textContent = S.toFixed(2);
+      document.getElementById('beam-res-iw').textContent = `${I.toExponential(2)} / ${W.toExponential(2)}`;
+
+      const statusEl = document.getElementById('beam-status');
+      if (S >= 1.5) {
+        statusEl.textContent = '✓ 强度校核通过';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+      } else {
+        statusEl.textContent = '✕ 弯曲强度不足';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/40';
+      }
+
+      drawBeamSVG(beamCase, L, load, delta);
+    }
+
+    function drawBeamSVG(c, L, load, delta) {
+      const svg = document.getElementById('beam-svg');
+      const x1 = 60, x2 = 460, y0 = 95;
+      let supports = '', loads = '', curve = '';
+
+      if (c === 1 || c === 2) {
+        supports = `
+          <polygon points="${x1},${y0+6} ${x1-12},${y0+26} ${x1+12},${y0+26}" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon points="${x2},${y0+6} ${x2-12},${y0+26} ${x2+12},${y0+26}" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+        `;
+        curve = `<path d="M ${x1} ${y0} Q ${(x1+x2)/2} ${y0+48} ${x2} ${y0}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4"/>`;
+        if (c === 1) {
+          loads = `
+            <line x1="260" y1="30" x2="260" y2="${y0-8}" stroke="#ef4444" stroke-width="2.5"/>
+            <polygon points="260,${y0-6} 254,${y0-16} 266,${y0-16}" fill="#ef4444"/>
+            <text x="272" y="48" fill="#ef4444" font-size="12" font-family="JetBrains Mono">F = ${load} N</text>
+          `;
+        } else {
+          loads = Array.from({length: 9}, (_, i) => {
+            const x = x1 + i * ((x2 - x1) / 8);
+            return `<line x1="${x}" y1="45" x2="${x}" y2="${y0-8}" stroke="#ef4444" stroke-width="1.5"/>
+                    <polygon points="${x},${y0-6} ${x-3.5},${y0-13} ${x+3.5},${y0-13}" fill="#ef4444"/>`;
+          }).join('') + `<line x1="${x1}" y1="45" x2="${x2}" y2="45" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="220" y="36" fill="#ef4444" font-size="12" font-family="JetBrains Mono">q = ${load} N/mm</text>`;
+        }
+      } else {
+        supports = `<rect x="${x1-16}" y="${y0-35}" width="16" height="70" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>`;
+        curve = `<path d="M ${x1} ${y0} Q ${x1+180} ${y0+5} ${x2} ${y0+46}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4"/>`;
+        loads = `
+          <line x1="${x2}" y1="30" x2="${x2}" y2="${y0-8}" stroke="#ef4444" stroke-width="2.5"/>
+          <polygon points="${x2},${y0-6} ${x2-6},${y0-16} ${x2+6},${y0-16}" fill="#ef4444"/>
+          <text x="${x2-85}" y="46" fill="#ef4444" font-size="12" font-family="JetBrains Mono">F = ${load} N</text>
+        `;
+      }
+
+      svg.innerHTML = `
+        <rect x="${x1}" y="${y0-6}" width="${x2-x1}" height="12" rx="2" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="2"/>
+        ${supports}
+        ${loads}
+        ${curve}
+        <text x="260" y="168" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="JetBrains Mono">跨度 L = ${L} mm | 最大挠度 δ_max = ${delta.toFixed(3)} mm</text>
+      `;
+    }
+
+    // =========================================================================
+    // 6. 模块 5: ISO 公差与配合速查 (GB/T 1800)
+    // =========================================================================
+    const FIT_STEPS = [3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500];
+    const IT_TABLE = {
+      6: [6,  8,  9,  11, 13, 16, 19, 22, 25, 29, 32, 36, 40],
+      7: [10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63],
+      8: [14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97],
+      9: [25, 30, 36, 43, 52, 62, 74, 87, 100, 115, 130, 140, 155],
+    };
+    // 轴基本偏差 (μm): d,f,g,h 为上偏差 es; k,m,n,p,r,s 为下偏差 ei
+    const SHAFT_DEV = {
+      d: [-20, -30, -40, -50, -65, -80, -100, -120, -145, -170, -190, -210, -230],
+      f: [-6,  -10, -13, -16, -20, -25, -30,  -36,  -43,  -50,  -56,  -62,  -68],
+      g: [-2,  -4,  -5,  -6,  -7,  -9,  -10,  -12,  -14,  -15,  -17,  -18,  -20],
+      h: [0,   0,   0,   0,   0,   0,   0,    0,    0,    0,    0,    0,    0],
+      k: [0,   1,   1,   1,   2,   2,   2,    3,    3,    4,    4,    4,    5],
+      m: [2,   4,   6,   7,   8,   9,   11,   13,   15,   17,   20,   21,   23],
+      n: [4,   8,   10,  12,  15,  17,  20,   23,   27,   31,   34,   37,   40],
+      p: [6,   12,  15,  18,  22,  26,  32,   37,   43,   50,   56,   62,   68],
+      r: [10,  15,  19,  23,  28,  34,  41,   51,   63,   77,   94,   108,  126],
+      s: [14,  19,  23,  28,  35,  43,  53,   71,   92,   122,  150,  190,  232],
+    };
+
+    function initFit() {
+      document.getElementById('fit-size').addEventListener('input', calcFit);
+      document.getElementById('fit-code').addEventListener('change', calcFit);
+      calcFit();
+    }
+
+    function calcFit() {
+      const D = parseFloat(document.getElementById('fit-size').value);
+      const code = document.getElementById('fit-code').value;
+      const errEl = document.getElementById('fit-error');
+
+      if (isNaN(D) || D < 1 || D > 500) {
+        errEl.textContent = '基本尺寸需在 1 ~ 500 mm 范围内。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      let idx = FIT_STEPS.findIndex(s => D <= s);
+      if (idx === -1) idx = FIT_STEPS.length - 1;
+
+      const [holeStr, shaftStr] = code.split('/');
+      const holeIT = parseInt(holeStr.slice(1), 10);
+      const shaftLetter = shaftStr.replace(/[0-9]/g, '');
+      const shaftIT = parseInt(shaftStr.replace(/[^0-9]/g, ''), 10);
+
+      const ES = IT_TABLE[holeIT][idx];
+      const EI = 0;
+
+      const itShaft = IT_TABLE[shaftIT][idx];
+      let es = 0, ei = 0;
+      if (shaftLetter === 'js') {
+        es = Math.round(itShaft / 2);
+        ei = -es;
+      } else if (['d', 'f', 'g', 'h'].includes(shaftLetter)) {
+        es = SHAFT_DEV[shaftLetter][idx];
+        ei = es - itShaft;
+      } else {
+        ei = SHAFT_DEV[shaftLetter][idx];
+        es = ei + itShaft;
+      }
+
+      const Xmax = ES - ei;
+      const Xmin = EI - es;
+
+      const fmtUm = v => (v > 0 ? `+${v}` : `${v}`) + ' μm';
+      document.getElementById('fit-hole-sym').textContent = `Ø${D} ${holeStr}`;
+      document.getElementById('fit-hole-es').textContent = fmtUm(ES);
+      document.getElementById('fit-hole-ei').textContent = fmtUm(EI);
+      document.getElementById('fit-hole-max').textContent = `${(D + ES / 1000).toFixed(3)} mm`;
+      document.getElementById('fit-hole-min').textContent = `${(D + EI / 1000).toFixed(3)} mm`;
+
+      document.getElementById('fit-shaft-sym').textContent = `Ø${D} ${shaftStr}`;
+      document.getElementById('fit-shaft-es').textContent = fmtUm(es);
+      document.getElementById('fit-shaft-ei').textContent = fmtUm(ei);
+      document.getElementById('fit-shaft-max').textContent = `${(D + es / 1000).toFixed(3)} mm`;
+      document.getElementById('fit-shaft-min').textContent = `${(D + ei / 1000).toFixed(3)} mm`;
+
+      const typeBadge = document.getElementById('fit-type-badge');
+      const maxLbl = document.getElementById('fit-max-lbl');
+      const minLbl = document.getElementById('fit-min-lbl');
+      const maxVal = document.getElementById('fit-max-val');
+      const minVal = document.getElementById('fit-min-val');
+
+      if (Xmin >= 0) {
+        typeBadge.textContent = '间隙配合 (Clearance)';
+        typeBadge.className = 'font-semibold text-emerald-400';
+        maxLbl.textContent = '最大间隙 X_max';
+        minLbl.textContent = '最小间隙 X_min';
+        maxVal.textContent = `+${Xmax} μm (+${(Xmax/1000).toFixed(3)} mm)`;
+        minVal.textContent = `+${Xmin} μm (+${(Xmin/1000).toFixed(3)} mm)`;
+      } else if (Xmax <= 0) {
+        typeBadge.textContent = '过盈配合 (Interference)';
+        typeBadge.className = 'font-semibold text-red-400';
+        maxLbl.textContent = '最大过盈 Y_max';
+        minLbl.textContent = '最小过盈 Y_min';
+        maxVal.textContent = `${Xmin} μm (${(Xmin/1000).toFixed(3)} mm)`;
+        minVal.textContent = `${Xmax} μm (${(Xmax/1000).toFixed(3)} mm)`;
+      } else {
+        typeBadge.textContent = '过渡配合 (Transition)';
+        typeBadge.className = 'font-semibold text-amber-400';
+        maxLbl.textContent = '最大间隙 X_max';
+        minLbl.textContent = '最大过盈 Y_max';
+        maxVal.textContent = `+${Xmax} μm (+${(Xmax/1000).toFixed(3)} mm)`;
+        minVal.textContent = `${Xmin} μm (${(Xmin/1000).toFixed(3)} mm)`;
+      }
+
+      drawFitSVG(holeStr, shaftStr, ES, EI, es, ei);
+    }
+
+    function drawFitSVG(holeStr, shaftStr, ES, EI, es, ei) {
+      const svg = document.getElementById('fit-svg');
+      const maxAbs = Math.max(Math.abs(ES), Math.abs(EI), Math.abs(es), Math.abs(ei), 30);
+      const zeroY = 105;
+      const scale = 72 / maxAbs;
+
+      const hTop = zeroY - ES * scale;
+      const hH = Math.max(6, (ES - EI) * scale);
+      const sTop = zeroY - es * scale;
+      const sH = Math.max(6, (es - ei) * scale);
+
+      svg.innerHTML = `
+        <!-- 零线 -->
+        <line x1="40" y1="${zeroY}" x2="460" y2="${zeroY}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="20" y="${zeroY+4}" fill="#94a3b8" font-size="11" font-family="JetBrains Mono">0</text>
+        <!-- 孔公差带 -->
+        <rect x="120" y="${hTop}" width="90" height="${hH}" fill="#38bdf8" fill-opacity="0.28" stroke="#38bdf8" stroke-width="2" rx="2"/>
+        <text x="165" y="${hTop - 6}" text-anchor="middle" fill="#38bdf8" font-size="11" font-family="JetBrains Mono">${holeStr} (+${ES}/${EI})</text>
+        <!-- 轴公差带 -->
+        <rect x="290" y="${sTop}" width="90" height="${sH}" fill="#f59e0b" fill-opacity="0.28" stroke="#f59e0b" stroke-width="2" rx="2"/>
+        <text x="335" y="${sTop - 6}" text-anchor="middle" fill="#f59e0b" font-size="11" font-family="JetBrains Mono">${shaftStr} (${es>0?'+'+es:es}/${ei>0?'+'+ei:ei})</text>
+      `;
+    }
+
+    // =========================================================================
+    // 7. 模块 6: 圆柱螺旋压缩弹簧计算
+    // =========================================================================
+    const SPR_MATS = {
+      '65Mn': { G: 79, tauAllow: 650 },
+      'SWP':  { G: 80, tauAllow: 800 },
+      '304':  { G: 71, tauAllow: 500 },
+    };
+
+    function initSpring() {
+      ['spr-d', 'spr-D', 'spr-n', 'spr-H0', 'spr-mat'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calcSpring);
+      });
+      const fInput = document.getElementById('spr-f');
+      const fSlider = document.getElementById('spr-f-slider');
+      fInput.addEventListener('input', () => { fSlider.value = fInput.value; calcSpring(); });
+      fSlider.addEventListener('input', () => { fInput.value = fSlider.value; calcSpring(); });
+      calcSpring();
+    }
+
+    function calcSpring() {
+      const d = parseFloat(document.getElementById('spr-d').value);
+      const D = parseFloat(document.getElementById('spr-D').value);
+      const n = parseFloat(document.getElementById('spr-n').value);
+      const H0 = parseFloat(document.getElementById('spr-H0').value);
+      const f = parseFloat(document.getElementById('spr-f').value);
+      const mat = SPR_MATS[document.getElementById('spr-mat').value];
+
+      const errEl = document.getElementById('spr-error');
+      const warnEl = document.getElementById('spr-warn');
+
+      if ([d, D, n, H0].some(v => isNaN(v) || v <= 0) || isNaN(f) || f < 0 || D <= d) {
+        errEl.textContent = '请输入有效参数（中径 D 必须大于线径 d）。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      const C = D / d;
+      const K = (4 * C - 1) / (4 * C - 4) + 0.615 / C;
+      const k = (mat.G * 1000 * Math.pow(d, 4)) / (8 * Math.pow(D, 3) * n);
+      const F = k * f;
+      const tau = K * (8 * F * D) / (Math.PI * Math.pow(d, 3));
+      const Hb = (n + 1.5) * d;
+      const H = H0 - f;
+
+      document.getElementById('spr-f-slider').max = Math.max(10, Math.round(H0 - Hb + 5));
+
+      document.getElementById('spr-res-k').textContent = k.toFixed(2);
+      document.getElementById('spr-res-F').textContent = F.toFixed(1);
+      document.getElementById('spr-res-tau').textContent = tau.toFixed(1);
+      document.getElementById('spr-res-ck').textContent = `${C.toFixed(2)} / ${K.toFixed(3)}`;
+      document.getElementById('spr-res-hb').textContent = `${Hb.toFixed(1)} mm`;
+      document.getElementById('spr-res-h').textContent = `${H.toFixed(1)} mm`;
+
+      const warns = [];
+      if (H <= Hb) warns.push(`工作高度 H (${H.toFixed(1)}mm) ≤ 压并高度 Hb (${Hb.toFixed(1)}mm)，已发生压并！`);
+      if (C < 4 || C > 12) warns.push(`旋绕比 C = ${C.toFixed(2)} 超出推荐范围 (4~12)。`);
+
+      if (warns.length > 0) {
+        warnEl.textContent = '⚠ ' + warns.join(' ');
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      const statusEl = document.getElementById('spr-status');
+      if (H <= Hb) {
+        statusEl.textContent = '✕ 弹簧已压并';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/40';
+      } else if (tau > mat.tauAllow) {
+        statusEl.textContent = `✕ 切应力超限 (>${mat.tauAllow} MPa)`;
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/40';
+      } else {
+        statusEl.textContent = '✓ 校核通过';
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+      }
+
+      drawSpringSVG(H0, H, Hb, Math.min(12, Math.max(4, Math.round(n))));
+    }
+
+    function drawSpringSVG(H0, H, Hb, coils) {
+      const svg = document.getElementById('spr-svg');
+      const maxW = 280;
+      const ratio = Math.max(0.25, Math.min(1, H / H0));
+      const curW = maxW * ratio;
+      const xStart = 70;
+      const xEnd = xStart + curW;
+      const cy = 95;
+      const amp = 34;
+
+      let pts = `M ${xStart} ${cy - amp} `;
+      const step = curW / coils;
+      for (let i = 0; i < coils; i++) {
+        const x1 = xStart + i * step + step * 0.5;
+        const x2 = xStart + (i + 1) * step;
+        pts += `L ${x1} ${cy + amp} L ${x2} ${cy - amp} `;
+      }
+
+      const color = H <= Hb ? '#ef4444' : '#38bdf8';
+      svg.innerHTML = `
+        <!-- 左侧固定挡板 -->
+        <rect x="${xStart-12}" y="45" width="12" height="100" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+        <!-- 弹簧线圈 -->
+        <path d="${pts}" fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+        <!-- 右侧活动压板 -->
+        <rect x="${xEnd}" y="45" width="10" height="100" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+        <!-- 自由高度参考线 -->
+        <line x1="${xStart+maxW}" y1="35" x2="${xStart+maxW}" y2="155" stroke="#475569" stroke-dasharray="4 4"/>
+        <text x="${xStart+maxW}" y="28" text-anchor="middle" fill="#64748b" font-size="10" font-family="JetBrains Mono">H₀=${H0}mm</text>
+        <text x="${(xStart+xEnd)/2}" y="170" text-anchor="middle" fill="${color}" font-size="11" font-family="JetBrains Mono">当前高度 H = ${H.toFixed(1)} mm</text>
+      `;
+    }
+
+    // =========================================================================
+    // 8. 模块 7: 工程材料库 & 单位换算
+    // =========================================================================
+    const MATERIALS_DB = [
+      { grade: 'Q235A/B', cat: '碳钢', rho: '7.85', E: '206', sy: '235', su: '375-500', use: '机架、焊接结构件、一般支架' },
+      { grade: '45 钢 (调质)', cat: '碳钢', rho: '7.85', E: '210', sy: '355', su: '600', use: '传动轴、齿轮、丝杠、连杆' },
+      { grade: '40Cr (调质)', cat: '合金钢', rho: '7.85', E: '211', sy: '785', su: '980', use: '高负荷轴类、齿轮、高强螺栓' },
+      { grade: '42CrMo', cat: '合金钢', rho: '7.85', E: '212', sy: '930', su: '1080', use: '重型齿轮、主轴、大扭矩传动件' },
+      { grade: '65Mn', cat: '合金钢', rho: '7.85', E: '206', sy: '785', su: '980', use: '螺旋弹簧、碟簧、卡簧' },
+      { grade: '6061-T6', cat: '铝合金', rho: '2.70', E: '68.9', sy: '276', su: '310', use: '自动化机架、CNC结构件、散热座' },
+      { grade: '7075-T6', cat: '铝合金', rho: '2.81', E: '71.7', sy: '503', su: '572', use: '航空结构、高强度轻量化夹具' },
+      { grade: '304 (SUS304)', cat: '不锈钢', rho: '7.93', E: '193', sy: '205', su: '520', use: '耐腐蚀外壳、食品/医疗设备零件' },
+      { grade: '316L', cat: '不锈钢', rho: '7.98', E: '193', sy: '170', su: '485', use: '化工、海洋环境耐点蚀部件' },
+      { grade: 'H62 黄铜', cat: '铜合金', rho: '8.43', E: '105', sy: '120', su: '370', use: '耐磨衬套、阀体、电气接插件' },
+      { grade: 'POM (赛钢)', cat: '工程塑料', rho: '1.41', E: '2.8', sy: '65', su: '70', use: '自润滑齿轮、导轨滑块、耐磨垫片' },
+      { grade: 'PEEK', cat: '工程塑料', rho: '1.32', E: '3.6', sy: '95', su: '100', use: '耐高温绝缘件、半导体/医疗精密件' },
+    ];
+
+    function initMaterials() {
+      document.getElementById('mat-search').addEventListener('input', renderMaterials);
+      document.getElementById('mat-cat').addEventListener('change', renderMaterials);
+      renderMaterials();
+      convTorque('nm');
+      convPress('mpa');
+      convPower('kw');
+      convSpeed('rpm');
+    }
+
+    function renderMaterials() {
+      const q = document.getElementById('mat-search').value.trim().toLowerCase();
+      const cat = document.getElementById('mat-cat').value;
+      const list = MATERIALS_DB.filter(m =>
+        (cat === 'all' || m.cat === cat) &&
+        (m.grade.toLowerCase().includes(q) || m.use.toLowerCase().includes(q))
+      );
+      document.getElementById('mat-tbody').innerHTML = list.map(m => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="px-3 py-2.5 font-mono font-semibold text-sky-300">${m.grade}</td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px]">${m.cat}</span></td>
+          <td class="px-3 py-2.5 font-mono">${m.rho}</td>
+          <td class="px-3 py-2.5 font-mono">${m.E}</td>
+          <td class="px-3 py-2.5 font-mono text-emerald-400">${m.sy}</td>
+          <td class="px-3 py-2.5 font-mono">${m.su}</td>
+          <td class="px-3 py-2.5 text-slate-400">${m.use}</td>
+        </tr>
+      `).join('') || `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">未找到匹配的材料</td></tr>`;
+    }
+
+    function fmtNum(v) { return isNaN(v) ? '' : Number(v.toPrecision(6)).toString(); }
+
+    function convTorque(src) {
+      let nm = 0;
+      if (src === 'nm') nm = parseFloat(document.getElementById('conv-t-nm').value);
+      else if (src === 'kgfcm') nm = parseFloat(document.getElementById('conv-t-kgfcm').value) * 0.0980665;
+      else nm = parseFloat(document.getElementById('conv-t-lbfft').value) * 1.355818;
+      if (src !== 'nm') document.getElementById('conv-t-nm').value = fmtNum(nm);
+      if (src !== 'kgfcm') document.getElementById('conv-t-kgfcm').value = fmtNum(nm / 0.0980665);
+      if (src !== 'lbfft') document.getElementById('conv-t-lbfft').value = fmtNum(nm / 1.355818);
+    }
+
+    function convPress(src) {
+      let mpa = 0;
+      if (src === 'mpa') mpa = parseFloat(document.getElementById('conv-p-mpa').value);
+      else if (src === 'bar') mpa = parseFloat(document.getElementById('conv-p-bar').value) / 10;
+      else if (src === 'psi') mpa = parseFloat(document.getElementById('conv-p-psi').value) / 145.0377;
+      else mpa = parseFloat(document.getElementById('conv-p-kgf').value) * 9.80665;
+      if (src !== 'mpa') document.getElementById('conv-p-mpa').value = fmtNum(mpa);
+      if (src !== 'bar') document.getElementById('conv-p-bar').value = fmtNum(mpa * 10);
+      if (src !== 'psi') document.getElementById('conv-p-psi').value = fmtNum(mpa * 145.0377);
+      if (src !== 'kgf') document.getElementById('conv-p-kgf').value = fmtNum(mpa / 9.80665);
+    }
+
+    function convPower(src) {
+      let kw = 0;
+      if (src === 'kw') kw = parseFloat(document.getElementById('conv-pw-kw').value);
+      else if (src === 'hp') kw = parseFloat(document.getElementById('conv-pw-hp').value) * 0.7456999;
+      else kw = parseFloat(document.getElementById('conv-pw-w').value) / 1000;
+      if (src !== 'kw') document.getElementById('conv-pw-kw').value = fmtNum(kw);
+      if (src !== 'hp') document.getElementById('conv-pw-hp').value = fmtNum(kw / 0.7456999);
+      if (src !== 'w') document.getElementById('conv-pw-w').value = fmtNum(kw * 1000);
+    }
+
+    function convSpeed(src) {
+      let rpm = 0;
+      if (src === 'rpm') rpm = parseFloat(document.getElementById('conv-sp-rpm').value);
+      else rpm = parseFloat(document.getElementById('conv-sp-rad').value) * 60 / (2 * Math.PI);
+      if (src !== 'rpm') document.getElementById('conv-sp-rpm').value = fmtNum(rpm);
+      if (src !== 'rad') document.getElementById('conv-sp-rad').value = fmtNum(rpm * 2 * Math.PI / 60);
+    }
+
+    // =========================================================================
+    // 9. 顶部按钮：重置默认参数 & 导出/打印计算书
+    // =========================================================================
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (currentMod === 'bolt') {
+        document.getElementById('bolt-spec').value = 'M10';
+        document.getElementById('bolt-grade').value = '8.8';
+        document.getElementById('bolt-load').value = 15000;
+        document.getElementById('bolt-mu').value = 0.15;
+        document.getElementById('bolt-ratio').value = 70;
+        calcBolt();
+      } else if (currentMod === 'gear') {
+        document.getElementById('gear-m').value = 2;
+        document.getElementById('gear-z1').value = 18;
+        document.getElementById('gear-z2').value = 36;
+        document.getElementById('gear-alpha').value = 20;
+        document.getElementById('gear-p').value = 5.5;
+        document.getElementById('gear-n1').value = 1450;
+        calcGear();
+      } else if (currentMod === 'shaft') {
+        setShaftType('solid');
+        document.getElementById('shaft-D').value = 40;
+        document.getElementById('shaft-d').value = 20;
+        document.getElementById('shaft-P').value = 15;
+        document.getElementById('shaft-n').value = 960;
+        document.getElementById('shaft-mat').value = '45';
+        calcShaft();
+      } else if (currentMod === 'beam') {
+        setBeamCase(1);
+        setBeamSec('rect');
+        document.getElementById('beam-L').value = 1000;
+        document.getElementById('beam-load').value = 5000;
+        document.getElementById('beam-mat').value = 'Q235';
+        calcBeam();
+      } else if (currentMod === 'fit') {
+        document.getElementById('fit-size').value = 40;
+        document.getElementById('fit-code').value = 'H7/g6';
+        calcFit();
+      } else if (currentMod === 'spring') {
+        document.getElementById('spr-d').value = 3.0;
+        document.getElementById('spr-D').value = 24.0;
+        document.getElementById('spr-n').value = 8;
+        document.getElementById('spr-H0').value = 60;
+        document.getElementById('spr-f').value = 18;
+        document.getElementById('spr-f-slider').value = 18;
+        document.getElementById('spr-mat').value = '65Mn';
+        calcSpring();
+      }
+      showToast('已重置当前模块为默认参数');
+    });
+
+    document.getElementById('btn-copy-report').addEventListener('click', () => {
+      const mod = MODULES.find(m => m.id === currentMod);
+      let lines = [`【机械设计计算书 - ${mod.title}】`, `生成时间: ${new Date().toLocaleString()}`, '--------------------------------'];
+      if (currentMod === 'bolt') {
+        lines.push(`规格: ${document.getElementById('bolt-spec').value} | 等级: ${document.getElementById('bolt-grade').value}`);
+        lines.push(`轴向载荷 F = ${document.getElementById('bolt-load').value} N | 摩擦系数 μ = ${document.getElementById('bolt-mu').value}`);
+        lines.push(`推荐拧紧扭矩 T = ${document.getElementById('bolt-res-t').textContent} N·m`);
+        lines.push(`目标预紧力 F0 = ${document.getElementById('bolt-res-f0').textContent} kN | 安全系数 S = ${document.getElementById('bolt-res-s').textContent}`);
+        lines.push(`结论: ${document.getElementById('bolt-status').textContent}`);
+      } else if (currentMod === 'gear') {
+        lines.push(`模数 m = ${document.getElementById('gear-m').value} | z1 = ${document.getElementById('gear-z1').value}, z2 = ${document.getElementById('gear-z2').value}`);
+        lines.push(`标准中心距 a = ${document.getElementById('gear-res-a').textContent} | 分度圆 d1/d2 = ${document.getElementById('gear-res-d').textContent} mm`);
+        lines.push(`圆周力 Ft = ${document.getElementById('gear-res-ft').textContent} | 径向力 Fr = ${document.getElementById('gear-res-fr').textContent} | 线速度 v = ${document.getElementById('gear-res-v').textContent}`);
+      } else if (currentMod === 'shaft') {
+        lines.push(`截面: ${shaftType === 'solid' ? '实心' : '空心'} | D = ${document.getElementById('shaft-D').value} mm`);
+        lines.push(`扭矩 T = ${document.getElementById('shaft-res-T').textContent} N·m | 最大切应力 τ = ${document.getElementById('shaft-res-tau').textContent} MPa`);
+        lines.push(`单位扭转角 φ = ${document.getElementById('shaft-res-phi').textContent} °/m | 安全系数 S = ${document.getElementById('shaft-res-s').textContent}`);
+      } else if (currentMod === 'beam') {
+        lines.push(`跨度 L = ${document.getElementById('beam-L').value} mm | 最大弯矩 M_max = ${document.getElementById('beam-res-M').textContent} N·m`);
+        lines.push(`最大弯曲应力 σ_max = ${document.getElementById('beam-res-sigma').textContent} MPa | 最大挠度 δ_max = ${document.getElementById('beam-res-delta').textContent} mm (${document.getElementById('beam-res-ratio').textContent})`);
+        lines.push(`安全系数 S = ${document.getElementById('beam-res-s').textContent} | 结论: ${document.getElementById('beam-status').textContent}`);
+      } else if (currentMod === 'fit') {
+        lines.push(`基本尺寸: Ø${document.getElementById('fit-size').value} | 配合: ${document.getElementById('fit-code').value}`);
+        lines.push(`孔极限尺寸: ${document.getElementById('fit-hole-min').textContent} ~ ${document.getElementById('fit-hole-max').textContent}`);
+        lines.push(`轴极限尺寸: ${document.getElementById('fit-shaft-min').textContent} ~ ${document.getElementById('fit-shaft-max').textContent}`);
+        lines.push(`类型: ${document.getElementById('fit-type-badge').textContent}`);
+      } else if (currentMod === 'spring') {
+        lines.push(`d = ${document.getElementById('spr-d').value} mm, D = ${document.getElementById('spr-D').value} mm, n = ${document.getElementById('spr-n').value}`);
+        lines.push(`刚度 k = ${document.getElementById('spr-res-k').textContent} N/mm | 载荷 F = ${document.getElementById('spr-res-F').textContent} N | 最大切应力 τ = ${document.getElementById('spr-res-tau').textContent} MPa`);
+        lines.push(`结论: ${document.getElementById('spr-status').textContent}`);
+      } else {
+        lines.push('当前为工程材料库与单位换算模块。');
+      }
+
+      const text = lines.join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('已复制当前模块计算书到剪贴板');
+    });
+
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    // 初始化所有模块
+    window.onload = function () {
+      initNavigation();
+      initBolt();
+      initGear();
+      initShaft();
+      initBeam();
+      initFit();
+      initSpring();
+      initMaterials();
+      switchModule('bolt');
+    };
+  </script>
+</body>
+</html>
